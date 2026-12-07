@@ -6,9 +6,35 @@ import ContentFilter from "./components/ContentFilter";
 import ErrorState from "./components/ErrorState";
 import LoadingState from "./components/LoadingState";
 import { Plus } from 'lucide-react';
+import { initialContent } from './data/contentData';
+import { useMemo, useState } from 'react';
 
 
 function App() {
+
+  const [content,setContent] = useState(initialContent)
+
+  const [selected,setSelected] = useState(initialContent[0])
+
+  const [search,setSearch] =useState('')
+  const [status,setStatus] = useState('All')
+  const [category,setCategory] = useState('All')
+
+  const filteredContent= useMemo(()=>{
+   return  content.filter((item)=>{
+    const matchSearch = item.title.toLowerCase().includes(search.toLowerCase()) ||
+    item.author.toLowerCase().includes(search.toLowerCase())
+
+    const matchStatus = status==='All'|| item.status===status
+
+    const matchCategory = category==='All' || item.category===category
+    
+    return (
+      matchSearch && matchStatus &&  matchCategory
+    )
+  })
+  },[search,status,category]
+  )
 
   return (
     <div className='min-h-screen bg-slate-50'>
@@ -29,22 +55,40 @@ function App() {
       <main className='mx-auto max-w-7xl px-6 py-8'>
         {/* statistics */}
         <div className='mb-7 grid grid-col-2 gap-4 md:grid-cols-4'>
-          <StatusCard/>
-          <StatusCard/>
-          <StatusCard/>
-          <StatusCard/>
+          <StatusCard title={'Total Content'} value={content.length}/>
+          <StatusCard title={'Published'} value={content.filter(
+            item=>item.status==='Published'
+          ).length}/>
+          <StatusCard title={'Drafts'} value={content.filter(
+            item=>item.status==='Draft'
+          ).length}/>
+          <StatusCard title={'In Review'} value={content.filter(
+            item=>item.status==='In Review'
+          ).length}/>
         </div>
         {/* filter */}
-        <ContentFilter/>
+        <ContentFilter 
+        search={search}
+        setSearch={setSearch}
+        status={status}
+        setStatus={setStatus}
+        category={category}
+        setCategory={setCategory} />
         {/* content list & preview */}
         <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-3'>
           {/* content list */}
           <section className='space-y-4 lg:col-span-2'>
             <div className="flex items-center justify-between">
-              <h2 className='font-bold text-gray-800'>Content List (5)</h2>
+              <h2 className='font-bold text-gray-800'>Content List ({filteredContent.length})</h2>
               <span className='text-sm text-gray-400'>Drag cards to reorder</span>
             </div>
-            <ContentCard/>
+            {/* duplicated  */}
+            {
+              filteredContent.map(item=>(
+                <ContentCard key={item.id} item={item} selected={selected?.id===item.id} onSelect={setSelected}/>
+              ))
+            }
+            
             {/* loading, error control demo */}
             <div className='flex flex-wrap gap-2 rounded-xl bg-white p-4 shadow-sm'>
               <span className='mr-auto self-center text-xs text-gray-500'>Test Application States : </span>
@@ -55,7 +99,7 @@ function App() {
           </section>
           {/* detail content */}
           <aside className='lg:sticky lg:top-5'>
-            <ContentDetails/>
+            <ContentDetails item={selected} onClose={()=>setSelected(null)}/>
           </aside>
         </div>
       </main>
