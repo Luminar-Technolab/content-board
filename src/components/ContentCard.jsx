@@ -1,7 +1,16 @@
+import { useSortable } from '@dnd-kit/sortable'
 import { Eye, GripVertical } from 'lucide-react'
 import React from 'react'
+import { CSS } from '@dnd-kit/utilities'
 
 function ContentCard({item,selected,onSelect}) {
+
+  const {setNodeRef, transform,transition,isDragging,attributes,listeners} = useSortable({id:item.id})
+  
+  const style ={
+    transform:CSS.Transform.toString(transform),
+    transition
+  }
 
 const statusTheme={
   Published:'bg-green-100 text-green-700',
@@ -11,12 +20,12 @@ const statusTheme={
 }  
 
   return (
-    <div className={`flex items-center gap-4 rounded-xl border p-4 bg-white shadow-sm transition hover:shadow-md ${selected?
+    <div style={style} ref={setNodeRef} className={`flex items-center gap-4 rounded-xl border p-4 bg-white shadow-sm transition hover:shadow-md ${selected?
       'border-indigo-400 ring-2 ring-indigo-200'
       :
        'border-gray-200'
-    }`} onClick={()=>onSelect(item)}>
-      <button className="text-gray-400 cursor-grab active:cursor-grabbing">
+    } ${isDragging}?'opacity-50':''`} onClick={()=>onSelect(item)}>
+      <button {...attributes} {...listeners} onClick={e=>e.stopPropagation()}  className="text-gray-400 cursor-grab active:cursor-grabbing">
         <GripVertical size={22}/>
       </button>
       <div className="min-w-0 flex-1">

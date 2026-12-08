@@ -8,6 +8,8 @@ import LoadingState from "./components/LoadingState";
 import { Plus } from 'lucide-react';
 import { initialContent } from './data/contentData';
 import { useMemo, useState } from 'react';
+import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 
 
 function App() {
@@ -19,6 +21,17 @@ function App() {
   const [search,setSearch] =useState('')
   const [status,setStatus] = useState('All')
   const [category,setCategory] = useState('All')
+
+   const sensors= useSensors(
+    useSensor(PointerSensor,{
+    activationConstraint:{
+      distance:5
+    }
+  }),
+  useSensor(KeyboardSensor,{
+    coordinateGetter:sortableKeyboardCoordinates
+  })
+)
 
   const filteredContent= useMemo(()=>{
    return  content.filter((item)=>{
@@ -33,9 +46,23 @@ function App() {
       matchSearch && matchStatus &&  matchCategory
     )
   })
-  },[search,status,category]
+  },[search,status,category,content]
   )
 
+  const handleDragEnd=(event)=>{
+    // console.log(event);
+    const {over,active} = event
+
+    if(!over || active.id===over.id){
+      return
+    }
+    setContent(prevContent=>{
+      const oldIndex = prevContent.findIndex(item=>item.id===active.id)
+      const newIndex = prevContent.findIndex(item=>item.id===over.id)
+      return arrayMove(prevContent,oldIndex,newIndex)
+    })
+  }
+  
   return (
     <div className='min-h-screen bg-slate-50'>
       {/* header */}
@@ -83,11 +110,15 @@ function App() {
               <span className='text-sm text-gray-400'>Drag cards to reorder</span>
             </div>
             {/* duplicated  */}
-            {
-              filteredContent.map(item=>(
-                <ContentCard key={item.id} item={item} selected={selected?.id===item.id} onSelect={setSelected}/>
-              ))
-            }
+            <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors} >
+              <SortableContext items={filteredContent.map(item=>item.id)} strategy={verticalListSortingStrategy}>
+                {
+                  filteredContent.map(item=>(
+                    <ContentCard key={item.id} item={item} selected={selected?.id===item.id} onSelect={setSelected}/>
+                  ))
+                }
+              </SortableContext>
+            </DndContext>
             
             {/* loading, error control demo */}
             <div className='flex flex-wrap gap-2 rounded-xl bg-white p-4 shadow-sm'>
