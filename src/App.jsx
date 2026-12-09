@@ -1,16 +1,13 @@
 import './App.css'
 import StatusCard from "./components/StatusCard";
-import ContentCard from "./components/ContentCard";
 import ContentDetails from "./components/ContentDetails";
 import ContentFilter from "./components/ContentFilter";
 import ErrorState from "./components/ErrorState";
 import LoadingState from "./components/LoadingState";
 import { Plus } from 'lucide-react';
 import { initialContent } from './data/contentData';
-import { useMemo, useState } from 'react';
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-
+import { lazy, Suspense, useMemo, useState } from 'react';
+const DragAndDropBoard = lazy(()=>import('./components/DragAndDropBoard'))
 
 function App() {
 
@@ -27,17 +24,8 @@ function App() {
   })
   const [loading,setLoading] = useState(false)
   const [error,setError] = useState(false)
-
-   const sensors= useSensors(
-    useSensor(PointerSensor,{
-    activationConstraint:{
-      distance:5
-    }
-  }),
-  useSensor(KeyboardSensor,{
-    coordinateGetter:sortableKeyboardCoordinates
-  })
-)
+  const [showDragDrop,setShowDragDrop] = useState(false)
+ 
 
   const filteredContent= useMemo(()=>{
    return  content.filter((item)=>{
@@ -55,19 +43,7 @@ function App() {
   },[search,status,category,content]
   )
 
-  const handleDragEnd=(event)=>{
-    // console.log(event);
-    const {over,active} = event
-
-    if(!over || active.id===over.id){
-      return
-    }
-    setContent(prevContent=>{
-      const oldIndex = prevContent.findIndex(item=>item.id===active.id)
-      const newIndex = prevContent.findIndex(item=>item.id===over.id)
-      return arrayMove(prevContent,oldIndex,newIndex)
-    })
-  }
+ 
 
   const handleContentCreation = (e)=>{
     e.preventDefault()
@@ -168,15 +144,16 @@ function App() {
                     </button>
                   </div>
                 ) :
-                <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors} >
-                <SortableContext items={filteredContent.map(item=>item.id)} strategy={verticalListSortingStrategy}>
+                <>
                   {
-                    filteredContent.map(item=>(
-                      <ContentCard key={item.id} item={item} selected={selected?.id===item.id} onSelect={setSelected}/>
-                    ))
-                  }
-                </SortableContext>
-              </DndContext>
+                    showDragDrop?
+                    <Suspense fallback={<LoadingState/>}>
+                    <DragAndDropBoard filteredContent={filteredContent} setContent={setContent} selected={selected} setSelected={setSelected}/>
+                  </Suspense>
+                :
+                <button onClick={()=>setShowDragDrop(true)} className='mb-5 rounded-lg bg-indigo-500 px-4 py-2 text-white'>Enable Drag And Drop</button>  
+                }
+                </>
               }
               {/* duplicated  */}
               
