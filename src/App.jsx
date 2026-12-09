@@ -25,6 +25,9 @@ function App() {
   const [newContent,setNewContent] = useState({
     id:'',title:'',description:'',author:'',category:'',status:'',date:'',views:0
   })
+  const [loading,setLoading] = useState(false)
+  const [error,setError] = useState(false)
+
    const sensors= useSensors(
     useSensor(PointerSensor,{
     activationConstraint:{
@@ -81,7 +84,21 @@ function App() {
   setCategory('All')
   setShowModal(false)
   }
+
+  const simulateLoading = ()=>{
+    setLoading(true)
+    setError(false)
+
+    setTimeout(() => {
+      setLoading(false)
+    }, 1500);
+  }
   
+  const simulateError=()=>{
+    setLoading(false)
+    setError(true)
+  }
+
   return (
     <>
       <div className='min-h-screen bg-slate-50'>
@@ -122,6 +139,7 @@ function App() {
           category={category}
           setCategory={setCategory} />
           {/* content list & preview */}
+
           <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-3'>
             {/* content list */}
             <section className='space-y-4 lg:col-span-2'>
@@ -129,8 +147,28 @@ function App() {
                 <h2 className='font-bold text-gray-800'>Content List ({filteredContent.length})</h2>
                 <span className='text-sm text-gray-400'>Drag cards to reorder</span>
               </div>
-              {/* duplicated  */}
-              <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors} >
+              {/* loading state */}
+              {
+                loading?
+                <LoadingState/>
+                :error?
+                <ErrorState onRetry={simulateLoading}/>
+                :
+                filteredContent.length===0?
+                (
+                  <div className='rounded-xl border bg-white p-10 text-center'>
+                    <p className='font-semibold text-gray-700'>No Content Found</p>
+                    <p className='mt-2 text-sm text-gray-400'>Try changing your search or filter.</p>
+                    <button onClick={()=>{
+                      setSearch('')
+                      setStatus('All')
+                      setCategory('All')
+                    }} className='mt-3 text-sm font-semibold text-indigo-600'>
+                      Clear filters
+                    </button>
+                  </div>
+                ) :
+                <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors} >
                 <SortableContext items={filteredContent.map(item=>item.id)} strategy={verticalListSortingStrategy}>
                   {
                     filteredContent.map(item=>(
@@ -139,13 +177,19 @@ function App() {
                   }
                 </SortableContext>
               </DndContext>
+              }
+              {/* duplicated  */}
+              
               
               {/* loading, error control demo */}
               <div className='flex flex-wrap gap-2 rounded-xl bg-white p-4 shadow-sm'>
                 <span className='mr-auto self-center text-xs text-gray-500'>Test Application States : </span>
-                <button className='rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700'>Loading</button>
-                <button className='rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700'>Error</button>
-                <button className='rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700'>Success</button>
+                <button onClick={simulateLoading} className='rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-700'>Loading</button>
+                <button onClick={simulateError} className='rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700'>Error</button>
+                <button onClick={()=>{
+                  setLoading(false)
+                  setError(false)
+                }} className='rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700'>Success</button>
               </div>
             </section>
             {/* detail content */}
